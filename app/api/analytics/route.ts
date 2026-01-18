@@ -72,18 +72,21 @@ export async function POST(req: NextRequest) {
             // Let's stick to View Count as primary.
             // We will try update completion if provided.
             if (completion) {
-                // Weighted average update? Too complex for MVP.
-                // Let's just update `completionRate` to be the latest completion reported. (Last user Wins).
-                // This is obviously wrong but "MVP".
-                // Better: Store `totalCompletion` and divide by views.
-                // But schema has `completionRate`.
+                // Calculate correct running average
+                // Current Views includes this session (incremented on load)
+                const currentRate = analytics.completionRate || 0;
+                const totalViews = analytics.views || 1;
 
-                // Hack: Update completionRate to be (Current + New) / 2
-                const curr = analytics.completionRate || 0;
+                // Avoid division by zero or negative logic if views < 1 (unlikely if 'view' event fired first)
+                const safeViews = totalViews < 1 ? 1 : totalViews;
+
+                // Formula: ((OldAvg * (Count - 1)) + NewVal) / Count
+                const newRate = ((currentRate * (safeViews - 1)) + completion) / safeViews;
+
                 await prisma.analytics.update({
                     where: { videoId },
                     data: {
-                        completionRate: (curr + completion) / 2
+                        completionRate: newRate
                     }
                 })
             }
