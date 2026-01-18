@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js Screen Recorder MVP
 
-## Getting Started
+A complete full-stack MV slice for in-browser screen recording, trimming, and sharing using Next.js, Prisma, SQLite, and server-side FFmpeg.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1.  **Screen Recording**: Capture video and audio (system + mic) using the browser's `MediaRecorder` API.
+2.  **Server-side Trimming**: Trim recorded videos with frame-accurate precision using FFmpeg on the server.
+3.  **Analytics**: Track view counts and average completion rates (persisted in SQLite).
+4.  **Sharing**: specific public pages for each recorded video.
+5.  **Local storage**: Videos are stored locally in `public/uploads` for simplicity, but designed to swap easily with S3.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+-   **Frontend**: Next.js 14 (App Router), React, Tailwind CSS
+-   **Backend**: Next.js API Routes
+-   **Database**: SQLite + Prisma
+-   **Video Processing**: `fluent-ffmpeg` (requires system `ffmpeg`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Setup Instructions
 
-## Learn More
+### Prerequisites
+-   Node.js 18+
+-   **FFmpeg**: Must be installed and in your system PATH.
+    -   **Windows**: `winget install Gyan.FFmpeg` (Run as Admin)
 
-To learn more about Next.js, take a look at the following resources:
+### Installation
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1.  Clone the repository:
+    ```bash
+    git clone https://github.com/SaiCarthikeya/ScreenRecorder.git
+    cd media
+    ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2.  Install dependencies:
+    ```bash
+    npm install
+    ```
 
-## Deploy on Vercel
+3.  Initialize the database:
+    ```bash
+    npx prisma migrate dev --name init
+    ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4.  Start the development server:
+    ```bash
+    npm run dev
+    ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+5.  Open [http://localhost:3000](http://localhost:3000) to start recording.
+
+## Architecture Decisions
+
+-   **Server-Side Processing**: FFmpeg is run on the server to ensure reliable, high-quality trimming without burdening the client browser or relying on heavy WASM binaries (though WASM is a valid alternative, server-side is more stable for an MVP on a standard environment).
+-   **SQLite**: Chosen for zero-setup persistence. It's file-based and fast for this scale.
+-   **Next.js App Router**: Provides a modern, unified framework for both the React frontend and the API endpoints.
+
+## Future Improvements for Production
+
+-   **Storage**: Replace local file storage with S3/R2 presigned URLs for reliability and scalability.
+-   **Authentication**: Add user accounts (NextAuth.js) so users can manage their own library.
+-   **Processing Queue**: Use a job queue (BullMQ/Redis) for video processing to avoid timeout issues on long videos.
+-   **Transcoding**: Convert uploads to HLS for adaptive streaming instead of raw WebM.
